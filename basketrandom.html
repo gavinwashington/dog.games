@@ -4,21 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Basket Random | What The Dog Doin?</title>
-
 <style>
-:root{
-  color-scheme:dark;
-  --accent:#70ff46;
-}
-
+:root{color-scheme:dark;--accent:#70ff46}
 *{box-sizing:border-box}
-
-html,body{
-  width:100%;
-  height:100%;
-  margin:0;
-}
-
+html,body{width:100%;height:100%;margin:0}
 body{
   min-height:100%;
   padding:18px;
@@ -26,7 +15,6 @@ body{
   font-family:Arial,sans-serif;
   background:radial-gradient(ellipse at center,#07520b 0%,#001000 76%);
 }
-
 .topbar{
   width:min(1100px,100%);
   margin:0 auto 18px;
@@ -36,48 +24,41 @@ body{
   gap:10px;
   flex-wrap:wrap;
 }
-
-.back{
-  color:var(--accent);
-  font-weight:700;
-  text-decoration:none;
-}
-
+.back{color:var(--accent);font-weight:700;text-decoration:none}
 .back:hover{text-decoration:underline}
+.hint{color:#c0d9b9;font-size:12px}
 
-.hint{
-  color:#c0d9b9;
-  font-size:12px;
-}
-
-/* Game heading and leaderboard badge */
-.game-heading{
-  text-align:center;
-  margin:0 auto 18px;
-}
-
+/* Basket Random heading and Trent leaderboard badge */
+.game-heading{text-align:center;margin:0 auto 18px}
 .game-heading h1{
   color:var(--accent);
   font-size:38px;
   margin:0 0 10px;
   font-weight:900;
 }
-
-.leaderboard-badge{
-  display:inline-flex;
-  align-items:center;
+#trent-badge{
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  position:relative;
+  z-index:10;
+  width:max-content;
+  max-width:100%;
+  margin:0 auto;
+  padding:12px 20px;
   justify-content:center;
+  align-items:center;
   gap:8px;
-  padding:10px 15px;
   background:#101b10;
-  border:1px solid #34532d;
-  border-radius:10px;
-  color:var(--accent);
-  font-size:14px;
+  border:2px solid #70ff46;
+  border-radius:12px;
+  color:#70ff46;
+  font-family:Arial,sans-serif;
+  font-size:15px;
   font-weight:bold;
-  box-shadow:0 0 12px #07520b55;
+  line-height:1.35;
+  box-shadow:0 0 15px #70ff4666;
 }
-
 .game-window{
   width:min(1100px,100%);
   height:min(720px,calc(100vh - 190px));
@@ -91,7 +72,6 @@ body{
   background:#000;
   box-shadow:0 0 28px #07520b99;
 }
-
 .titlebar{
   height:38px;
   min-height:38px;
@@ -104,44 +84,22 @@ body{
   font-size:13px;
   font-weight:700;
 }
-
 .dot{
-  width:9px;
-  height:9px;
-  border-radius:50%;
+  width:9px;height:9px;border-radius:50%;
   background:var(--accent);
   box-shadow:0 0 8px var(--accent);
 }
-
-.game-area{
-  flex:1;
-  min-height:0;
-  background:#000;
-}
-
-iframe{
-  display:block;
-  width:100%;
-  height:100%;
-  border:0;
-  background:#000;
-}
-
+.game-area{flex:1;min-height:0;background:#000}
+iframe{display:block;width:100%;height:100%;border:0;background:#000}
 @media(max-width:600px){
   body{padding:9px}
-
-  .game-window{
-    height:calc(100vh - 180px);
-    min-height:260px;
-  }
-
+  .game-window{height:calc(100vh - 180px);min-height:260px}
   .hint{width:100%}
-
   .game-heading h1{font-size:30px}
+  #trent-badge{font-size:13px;padding:10px 14px}
 }
 </style>
 </head>
-
 <body>
 
 <header class="topbar">
@@ -149,29 +107,22 @@ iframe{
   <span class="hint">Click inside the game to play · Press F for fullscreen</span>
 </header>
 
-<!-- Game heading and leaderboard -->
 <section class="game-heading">
   <h1>🏀 BASKET RANDOM</h1>
-
-  <div class="leaderboard-badge">
-    🏆 Trent Seals is #1 at this game
+  <div id="trent-badge">
+    <span aria-hidden="true">🏆</span>
+    <span>Trent Seals is #1 at this game</span>
   </div>
 </section>
 
-<!-- Game window -->
 <main class="game-window">
   <div class="titlebar">
     <span class="dot"></span>
     <span>Basket Random</span>
   </div>
-
   <div class="game-area">
-    <iframe
-      id="game"
-      title="Basket Random"
-      allow="autoplay; fullscreen; gamepad"
-      allowfullscreen>
-    </iframe>
+    <iframe id="game" title="Basket Random"
+      allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
   </div>
 </main>
 
@@ -185,53 +136,37 @@ const gameDocument = `<!DOCTYPE html>
 <link rel="manifest" href="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/appmanifest.html">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/style.css">
 <style>
-html,body{
-  width:100%;
-  height:100%;
-  margin:0;
-  padding:0;
-  overflow:hidden;
-  background:#000;
-}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#000}
 body{touch-action:none}
 </style>
-
 <script>
 window.addEventListener("keydown",function(e){
   if([32,37,38,39,40].includes(e.keyCode))e.preventDefault()
 },false);
 </scr` + `ipt>
 </head>
-
 <body>
 <div id="fb-root"></div>
-
 <noscript>
   <div id="notSupportedWrap">
     <h2 id="notSupportedTitle">JavaScript is required</h2>
     <p class="notSupportedMessage">Please enable JavaScript to play this game.</p>
   </div>
 </noscript>
-
 <script src="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/box2d.wasm.js"></scr` + `ipt>
 <script src="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/scripts/supportcheck.js"></scr` + `ipt>
 <script src="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/scripts/offlineclient.js"></scr` + `ipt>
 <script src="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/scripts/main.js"></scr` + `ipt>
 <script src="https://cdn.jsdelivr.net/gh/rz-6-5-z/bsrandm@main/scripts/register-sw.js"></scr` + `ipt>
-</body>
-</html>`;
+</body></html>`;
 
 document.getElementById("game").srcdoc = gameDocument;
 
 document.addEventListener("keydown",function(e){
   if(e.key==="f"||e.key==="F"){
     const frame=document.getElementById("game");
-
-    if(!document.fullscreenElement){
-      frame.requestFullscreen?.();
-    }else{
-      document.exitFullscreen?.();
-    }
+    if(!document.fullscreenElement) frame.requestFullscreen?.();
+    else document.exitFullscreen?.();
   }
 });
 </script>
