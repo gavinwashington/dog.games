@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -295,6 +296,82 @@ footer{
  .hero-logo{width:170px;height:170px}
  .hero{min-height:450px}
 }
+
+/* ESCAPE ROAD 3 MINI WINDOW */
+.escape-window-backdrop{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:1000;
+ background:rgba(0,0,0,.78);
+ align-items:center;
+ justify-content:center;
+ padding:18px;
+}
+.escape-window-backdrop.open{display:flex}
+.escape-window{
+ width:min(94vw,1000px);
+ height:min(78vh,680px);
+ min-height:300px;
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+ background:#080d08;
+ border:2px solid var(--accent);
+ border-radius:14px;
+ box-shadow:0 0 35px #000;
+}
+.escape-window-bar{
+ min-height:46px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ padding:7px 12px;
+ color:#fff;
+ background:#101810;
+ border-bottom:1px solid var(--border);
+}
+.escape-window-title{font-weight:bold}
+.escape-window-actions{display:flex;gap:7px}
+.escape-window-actions button{
+ border:1px solid var(--border);
+ border-radius:7px;
+ background:#1b281b;
+ color:white;
+ padding:6px 11px;
+ cursor:pointer;
+ font-size:15px;
+}
+.escape-window-actions button:hover{border-color:var(--accent)}
+.escape-window iframe{
+ display:block;
+ width:100%;
+ flex:1;
+ min-height:0;
+ border:0;
+ background:#000;
+}
+@media(max-width:600px){
+ .escape-window-backdrop{padding:7px}
+ .escape-window{width:98vw;height:82vh;min-height:260px}
+ .escape-window-bar{padding:6px 8px}
+ .escape-window-actions button{padding:6px 8px}
+}
+.updates-backdrop{display:flex;position:fixed;inset:0;z-index:1200;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78)}
+.updates-backdrop.closed{display:none}
+.updates-box{width:min(440px,94vw);color:#fff;background:#101810;border:2px solid var(--accent);border-radius:15px;overflow:hidden;box-shadow:0 0 35px #000b,0 0 20px #70ff4630}
+.updates-heading{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:#080f08;border-bottom:1px solid var(--border)}
+.updates-heading h2{margin:0;color:var(--accent);font-size:23px}
+.updates-close{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:#1b281b;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.updates-close:hover{background:#3a1717;border-color:#ff7777}
+.updates-content{padding:17px 22px 22px}
+.updates-content h3{margin:0 0 12px;color:var(--accent)}
+.updates-content ol{margin:0;padding-left:25px;line-height:2;font-size:16px}
+#addedGameWindow{width:min(94vw,1000px);height:min(78vh,680px)}
+#addedGameWindow.expanded{width:98vw;height:94vh}
+@media(max-width:600px){.updates-backdrop{padding:12px}.updates-content{padding:14px 18px 18px}#addedGameWindow{width:98vw;height:82vh;min-height:260px}#addedGameWindow.expanded{height:94vh}}
+
 </style>
 </head>
 
@@ -438,14 +515,72 @@ footer{
   </a>
 
   <!-- ESCAPE ROAD 3 -->
-  <a class="game-card" href="escape-road-3.html" data-name="Escape Road 3">
+  <a class="game-card" href="escape-road-3.html" data-name="Escape Road 3" onclick="openEscapeRoad(event)">
    <div class="game-art">🚗</div>
    <h3>Escape Road 3</h3>
    <p>Drive, dodge traffic, and escape the chase!</p>
   </a>
 
+  <a class="game-card" href="cleggy-car-game.html" data-name="Cleggy Car" onclick="openAddedGame(event, 'Cleggy Car', 'cleggy-car-game.html')">
+   <div class="game-art">🥚🚗</div>
+   <h3>Cleggy Car</h3>
+   <p>Drive carefully and keep the egg from falling!</p>
+  </a>
+
+  <a class="game-card" href="bloxorz-game.html" data-name="Bloxorz" onclick="openAddedGame(event, 'Bloxorz', 'bloxorz-game.html')">
+   <div class="game-art">🧊</div>
+   <h3>Bloxorz</h3>
+   <p>Roll the block through the puzzle!</p>
+  </a>
+
  </div>
 </section>
+
+
+<div class="escape-window-backdrop" id="escapeWindowBackdrop" onclick="closeEscapeRoadFromBackdrop(event)">
+ <section class="escape-window" id="escapeWindow" role="dialog" aria-modal="true" aria-label="Escape Road 3 game window">
+  <div class="escape-window-bar">
+   <span class="escape-window-title">🚗 Escape Road 3</span>
+   <div class="escape-window-actions">
+    <button type="button" onclick="toggleEscapeRoadSize()" id="escapeSizeButton" title="Expand window">⛶ Expand</button>
+    <button type="button" onclick="closeEscapeRoad()" title="Close game">✕ Close</button>
+   </div>
+  </div>
+  <iframe id="escapeRoadFrame" title="Escape Road 3" src="about:blank"
+   allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen></iframe>
+ </section>
+</div>
+
+<div class="escape-window-backdrop" id="addedGameBackdrop" onclick="closeAddedGameFromBackdrop(event)">
+ <section class="escape-window" id="addedGameWindow" role="dialog" aria-modal="true" aria-label="Game window">
+  <div class="escape-window-bar">
+   <span class="escape-window-title" id="addedGameTitle">🎮 Game</span>
+   <div class="escape-window-actions">
+    <button type="button" onclick="toggleAddedGameSize()" id="addedGameSizeButton">⛶ Expand</button>
+    <button type="button" onclick="closeAddedGame()">✕ Close</button>
+   </div>
+  </div>
+  <iframe id="addedGameFrame" title="Game" src="about:blank" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+ </section>
+</div>
+
+<div class="updates-backdrop" id="updatesBackdrop">
+ <section class="updates-box" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
+  <div class="updates-heading">
+   <h2 id="updatesTitle">Updates</h2>
+   <button class="updates-close" type="button" aria-label="Close updates" onclick="closeUpdates()">×</button>
+  </div>
+  <div class="updates-content">
+   <h3>Updates</h3>
+   <ol>
+    <li>Added Browser.</li>
+    <li>Added Eggy car</li>
+    <li>Added bloxorz</li>
+    <li>Added SML Videos</li>
+   </ol>
+  </div>
+ </section>
+</div>
 
 <footer>
  What The Dog Doin? · Have fun playing! 🐶
@@ -581,6 +716,102 @@ document.addEventListener("click",function(event){
   document.getElementById("themeMenu").classList.remove("open");
  }
 });
+
+let escapeRoadExpanded = false;
+
+function openEscapeRoad(event){
+ if(event) event.preventDefault();
+
+ const backdrop = document.getElementById("escapeWindowBackdrop");
+ const frame = document.getElementById("escapeRoadFrame");
+
+ backdrop.classList.add("open");
+
+ // Load the game only when the player opens it.
+ if(frame.getAttribute("src") === "about:blank"){
+  frame.setAttribute("src","escape-road-3.html");
+ }
+
+ document.body.style.overflow = "hidden";
+}
+
+function closeEscapeRoad(){
+ const backdrop = document.getElementById("escapeWindowBackdrop");
+ const frame = document.getElementById("escapeRoadFrame");
+
+ backdrop.classList.remove("open");
+ document.body.style.overflow = "";
+ frame.setAttribute("src","about:blank");
+ escapeRoadExpanded = false;
+
+ const windowBox = document.getElementById("escapeWindow");
+ windowBox.style.width = "";
+ windowBox.style.height = "";
+ document.getElementById("escapeSizeButton").textContent = "⛶ Expand";
+}
+
+function closeEscapeRoadFromBackdrop(event){
+ if(event.target.id === "escapeWindowBackdrop"){
+  closeEscapeRoad();
+ }
+}
+
+function toggleEscapeRoadSize(){
+ const windowBox = document.getElementById("escapeWindow");
+ const button = document.getElementById("escapeSizeButton");
+
+ escapeRoadExpanded = !escapeRoadExpanded;
+
+ if(escapeRoadExpanded){
+  windowBox.style.width = "98vw";
+  windowBox.style.height = "94vh";
+  button.textContent = "🗗 Minimize";
+ }else{
+  windowBox.style.width = "";
+  windowBox.style.height = "";
+  button.textContent = "⛶ Expand";
+ }
+}
+
+document.addEventListener("keydown",function(event){
+ if(event.key === "Escape"){
+  const backdrop = document.getElementById("escapeWindowBackdrop");
+  if(backdrop && backdrop.classList.contains("open")){
+   closeEscapeRoad();
+  }
+ }
+});
+
+let addedGameExpanded = false;
+function openAddedGame(event,title,source){
+ if(event)event.preventDefault();
+ document.getElementById("addedGameTitle").textContent="🎮 "+title;
+ const frame=document.getElementById("addedGameFrame");
+ frame.title=title;frame.src=source;
+ document.getElementById("addedGameBackdrop").classList.add("open");
+ document.body.style.overflow="hidden";
+}
+function closeAddedGame(){
+ document.getElementById("addedGameBackdrop").classList.remove("open");
+ document.getElementById("addedGameFrame").src="about:blank";
+ document.body.style.overflow="";
+ addedGameExpanded=false;
+ document.getElementById("addedGameWindow").classList.remove("expanded");
+ document.getElementById("addedGameSizeButton").textContent="⛶ Expand";
+}
+function closeAddedGameFromBackdrop(event){
+ if(event.target.id==="addedGameBackdrop")closeAddedGame();
+}
+function toggleAddedGameSize(){
+ addedGameExpanded=!addedGameExpanded;
+ document.getElementById("addedGameWindow").classList.toggle("expanded",addedGameExpanded);
+ document.getElementById("addedGameSizeButton").textContent=addedGameExpanded?"🗗 Minimize":"⛶ Expand";
+}
+function closeUpdates(){
+ document.getElementById("updatesBackdrop").classList.add("closed");
+}
+// The updates popup appears every time index.html is freshly opened.
+
 </script>
 
 </body>
