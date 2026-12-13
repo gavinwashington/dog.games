@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cleggy Car | What The Dog Doin?</title>
+<style>
+:root{--bg:#001000;--glow:#07520b;--accent:#70ff46;--panel:#151d15;--border:#285321}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:Arial,Helvetica,sans-serif}
+body{min-height:100vh;padding:18px 22px 28px;background:radial-gradient(ellipse at 50% 45%,#07340b 0%,#001800 48%,#001000 100%)}
+.page{width:min(1180px,100%);margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 12px;flex-wrap:wrap}
+.back{color:var(--accent);font-weight:700;text-decoration:none;font-size:17px}
+.back:hover{text-decoration:underline}
+.hint{color:#c3d2c0;font-size:13px;text-align:right}
+.game-window{border:1px solid #438d36;border-radius:15px;overflow:hidden;background:#001b19;box-shadow:0 0 25px rgba(27,255,37,.14)}
+.window-title{height:40px;padding:0 14px;display:flex;align-items:center;gap:10px;background:#171d17;border-bottom:1px solid #315c2b;font-size:14px;font-weight:700}
+.status-light{width:11px;height:11px;border-radius:50%;background:#70ff46;box-shadow:0 0 9px #70ff46;flex:0 0 auto}
+.game-stage{width:100%;height:clamp(480px,calc(100vh - 112px),780px);min-height:480px;background:#001b19;position:relative}
+#gameFrame{display:block;width:100%;height:100%;border:0;background:#001b19}
+.game-window:fullscreen{width:100vw;height:100vh;border:0;border-radius:0;background:#001b19}
+.game-window:fullscreen .game-stage{height:calc(100vh - 40px);min-height:0}
+.game-window:fullscreen #gameFrame{height:100%}
+@media(max-width:650px){body{padding:12px}.hint{text-align:left}.game-stage{height:calc(100vh - 115px);min-height:420px}.back{font-size:15px}}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="topbar">
+<a class="back" href="index.html">← Back to What The Dog Doin?</a>
+<div class="hint">Click inside the game to play · Press E for fullscreen</div>
+</div>
+<section class="game-window" id="gameWindow" aria-label="Cleggy Car game window">
+<div class="window-title"><span class="status-light"></span><span>Cleggy Car</span></div>
+<div class="game-stage"><iframe id="gameFrame" src="cleggy-car-game.html" title="Cleggy Car" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe></div>
+</section>
+</main>
+<script>
+const gameWindow=document.getElementById("gameWindow");
+function toggleGameFullscreen(){
+ if(!document.fullscreenElement){gameWindow.requestFullscreen?.();}
+ else{document.exitFullscreen?.();}
+}
+document.addEventListener("keydown",event=>{
+ if(event.key?.toLowerCase()==="e" && !["INPUT","TEXTAREA"].includes(event.target?.tagName)){
+  event.preventDefault();toggleGameFullscreen();
+ }
+});
+</script>
+</body>
+</html>
