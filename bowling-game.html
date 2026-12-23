@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Arcade Neon Bowling Alley</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #070612;
+    color: #fff;
+    font-family: system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #hud-top {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    background: rgba(12, 10, 28, 0.88);
+    border: 2px solid #00f3ff;
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.45);
+    border-radius: 10px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: 96vw;
+  }
+  .title-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #ff2a85;
+    text-shadow: 0 0 8px #ff2a85;
+    font-weight: 700;
+  }
+  #status-text {
+    color: #00f3ff;
+    text-shadow: 0 0 8px #00f3ff;
+    font-size: 13px;
+  }
+  table.scoreboard {
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+    background: rgba(5, 4, 15, 0.9);
+  }
+  table.scoreboard th, table.scoreboard td {
+    border: 1px solid #3c2a6e;
+    width: 44px;
+    padding: 2px;
+  }
+  table.scoreboard th {
+    background: #1a103c;
+    color: #00f3ff;
+    font-size: 11px;
+  }
+  .rolls {
+    display: flex;
+    justify-content: space-around;
+    font-size: 11px;
+    color: #ff9be2;
+    min-height: 15px;
+    border-bottom: 1px solid #281b4d;
+  }
+  .frame-total {
+    font-weight: 700;
+    color: #fff;
+    min-height: 17px;
+    font-size: 13px;
+  }
+  #canvas-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #controls {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    background: rgba(12, 10, 28, 0.9);
+    border: 2px solid #ff2a85;
+    box-shadow: 0 0 20px rgba(255, 42, 133, 0.45);
+    border-radius: 12px;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    max-width: 95vw;
+  }
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #c7d2fe;
+  }
+  .ctrl-group label {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #00f3ff;
+  }
+  input[type="range"] {
+    accent-color: #ff2a85;
+    width: 115px;
+    cursor: pointer;
+  }
+  button {
+    background: linear-gradient(135deg, #ff2a85, #8a2be2);
+    color: #fff;
+    border: 1px solid #00f3ff;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(255, 42, 133, 0.6);
+    transition: transform 0.1s, filter 0.15s;
+  }
+  button:hover:not(:disabled) {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  #reset-btn {
+    background: linear-gradient(135deg, #00b4d8, #0077b6);
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud-top">
+  <div class="title-bar">
+    <span>NEON ALLEY 3D</span>
+    <span id="status-text">FRAME 1 — BALL 1: AIM &amp; BOWL</span>
+    <button id="reset-btn" onclick="resetMatch()">NEW GAME</button>
+  </div>
+  <table class="scoreboard" id="scoreboard"></table>
+</div>
+
+<div id="canvas-container">
+  <canvas id="alleyCanvas"></canvas>
+</div>
+
+<div id="controls">
+  <div class="ctrl-group">
+    <label for="posSlider">Position: <span id="posVal">0</span></label>
+    <input type="range" id="posSlider" min="-42" max="42" value="0">
+  </div>
+  <div class="ctrl-group">
+    <label for="aimSlider">Aim Angle: <span id="aimVal">0°</span></label>
+    <input type="range" id="aimSlider" min="-25" max="25" value="0">
+  </div>
+  <div class="ctrl-group">
+    <label for="spinSlider">Spin Hook: <span id="spinVal">0</span></label>
+    <input type="range" id="spinSlider" min="-30" max="30" value="0">
+  </div>
+  <div class="ctrl-group">
+    <label for="powerSlider">Power: <span id="powerVal">78%</span></label>
+    <input type="range" id="powerSlider" min="45" max="100" value="78">
+  </div>
+  <button id="bowlBtn" onclick="throwBall()">BOWL</button>
+</div>
+
+<script>
+const canvas = document.getElementById('alleyCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Alley geometry (3D world units)
+// Active lane is Lane 0 (x from -52 to +52), adjacent lanes at x = -165, +165, +330
+const LANE_HALF_W = 52;
+const LANE_LEN = 1100; // Foul line at z = 0, headpin at z = 920, back pad at z = 1045
+const HEADPIN_Z = 900;
+const BACK_PAD_Z = 1035;
+const PIN_RADIUS = 9;
+const BALL_RADIUS = 16;
+
+// Pin rack layout (10 pins)
+const PIN_OFFSETS = [
+  { x: 0,   z: 0 },                        // 1
+  { x: -18, z: 30 }, { x: 18,  z: 30 },    // 2, 3
+  { x: -36, z: 60 }, { x: 0,   z: 60 }, { x: 36,  z: 60 }, // 4, 5, 6
+  { x: -54, z: 90 }, { x: -18, z: 90 }, { x: 18,  z: 90 }, { x: 54, z: 90 } // 7, 8, 9, 10
+];
+
+// Game & Scoring State
+let frames = [];
+let currentFrame = 0;
+let rollInFrame = 0;
+let gameOver = false;
+
+// Machine & Simulation State
+// Phases: 'AIM', 'ROLLING', 'SETTLING', 'MACHINE_SEQ', 'GAME_OVER'
+let phase = 'AIM';
+let phaseTimer = 0;
+
+// Ball state
+const ball = {
+  x: 0, y: BALL_RADIUS, z: -40,
+  vx: 0, vz: 0, spin: 0,
+  rot: 0, active: false
+};
+
+// Active lane pins
+let pins = [];
+
+// Pinsetter machine state for active lane & decorative lanes
+// Machine sub-steps:
+// 0: Idle (arm up, deck up)
+// 1: Sweeper arm descends in front of pins
+// 2: Pin deck descends & clamps standing pins (if any remain & not strike/frame-end)
+// 3: Pin deck lifts standing pins up
+// 4: Sweeper arm pushes deadwood back to pit & returns forward
+// 5: Pin deck descends to place pins (or fresh rack) & releases
+// 6: Pin deck & sweeper arm retract up
+const machine = {
+  armY: 115,      // height above lane (115 = tucked up, 14 = down on lane)
+  armZ: 855,      // z position (855 = front of rack, 1020 = back pad)
+  deckY: 125,     // height above lane (125 = tucked up, 28 = clamping height)
+  grabbing: false,
+  newRackMode: false,
+  step: 0,
+  timer: 0
+};
+
+// Decorative machines on adjacent lanes
+const adjLanes = [-185, 185, 370];
+const adjMachines = adjLanes.map((lx, idx) => ({
+  laneX: lx,
+  cycleOffset: idx * 3.2,
+  pins: PIN_OFFSETS.map(o => ({ x: lx + o.x, z: HEADPIN_Z + o.z, standing: true }))
+}));
+
+// Controls
+const posSlider = document.getElementById('posSlider');
+const aimSlider = document.getElementById('aimSlider');
+const spinSlider = document.getElementById('spinSlider');
+const powerSlider = document.getElementById('powerSlider');
+const bowlBtn = document.getElementById('bowlBtn');
+const statusText = document.getElementById('status-text');
+
+posSlider.oninput = () => {
+  document.getElementById('posVal').textContent = posSlider.value;
+  if (phase === 'AIM') ball.x = parseFloat(posSlider.value);
+};
+aimSlider.oninput = () => {
+  document.getElementById('aimVal').textContent = aimSlider.value + '°';
+};
+spinSlider.oninput = () => {
+  document.getElementById('spinVal').textContent = spinSlider.value;
+};
+powerSlider.oninput = () => {
+  document.getElementById('powerVal').textContent = powerSlider.value + '%';
+};
+
+function createFreshPins() {
+  pins = PIN_OFFSETS.map((o, i) => ({
+    id: i + 1,
+    homeX: o.x,
+    homeZ: HEADPIN_Z + o.z,
+    x: o.x,
+    y: 0,
+    z: HEADPIN_Z + o.z,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    tiltX: 0,
+    tiltZ: 0,
+    vtiltX: 0,
+    vtiltZ: 0,
+    knocked: false,
+    grabbed: false,
+    swept: false
+  }));
+}
+
+function resetMatch() {
+  frames = Array.from({ length: 10 }, () => ({ rolls: [], total: null }));
+  currentFrame = 0;
+  rollInFrame = 0;
+  gameOver = false;
+  phase = 'AIM';
+  ball.x = parseFloat(posSlider.value);
+  ball.y = BALL_RADIUS;
+  ball.z = -40;
+  ball.active = false;
+  machine.armY = 115;
+  machine.armZ = 855;
+  machine.deckY = 125;
+  machine.grabbing = false;
+  machine.step = 0;
+  createFreshPins();
+  bowlBtn.disabled = false;
+  updateStatus();
+  renderScoreboard();
+}
+
+function updateStatus() {
+  if (gameOver) {
+    const finalScore = frames[9].total ?? 0;
+    statusText.textContent = `GAME OVER — FINAL SCORE: ${finalScore}`;
+    return;
+  }
+  statusText.textContent = `FRAME ${currentFrame + 1} — BALL ${rollInFrame + 1}: AIM & BOWL`;
+}
+
+function renderScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  let html = '<tr>';
+  for (let i = 0; i < 10; i++) {
+    html += `<th>${i + 1}</th>`;
+  }
+  html += '</tr><tr>';
+
+  // Compute cumulative scores
+  const allRolls = [];
+  frames.forEach((f, idx) => {
+    f.rolls.forEach(r => allRolls.push({ frame: idx, pins: r }));
+  });
+
+  let rollCursor = 0;
+  for (let f = 0; f < 10; f++) {
+    const fr = frames[f];
+    let rDisplay = ['', '', ''];
+    if (f < 9) {
+      if (fr.rolls.length > 0) {
+        if (fr.rolls[0] === 10) {
+          rDisplay[1] = 'X';
+        } else {
+          rDisplay[0] = fr.rolls[0] === 0 ? '-' : fr.rolls[0];
+          if (fr.rolls.length > 1) {
+            rDisplay[1] = (fr.rolls[0] + fr.rolls[1] === 10) ? '/' : (fr.rolls[1] === 0 ? '-' : fr.rolls[1]);
+          }
+        }
+      }
+    } else {
+      for (let k = 0; k < fr.rolls.length; k++) {
+        const val = fr.rolls[k];
+        if (val === 10) rDisplay[k] = 'X';
+        else if (k > 0 && fr.rolls[k - 1] !== 10 && fr.rolls[k - 1] + val === 10) rDisplay[k] = '/';
+        else rDisplay[k] = val === 0 ? '-' : val;
+      }
+    }
+
+    // Calculate score if enough rolls exist
+    let frameScore = null;
+    if (f < 9) {
+      if (fr.rolls.length > 0) {
+        if (fr.rolls[0] === 10 && allRolls.length > rollCursor + 2) {
+          frameScore = 10 + allRolls[rollCursor + 1].pins + allRolls[rollCursor + 2].pins;
+        } else if (fr.rolls.length === 2) {
+          const sum = fr.rolls[0] + fr.rolls[1];
+          if (sum === 10 && allRolls.length > rollCursor + 2) {
+            frameScore = 10 + allRolls[rollCursor + 2].pins;
+          } else if (sum < 10) {
+            frameScore = sum;
+          }
+        }
+      }
+      rollCursor += fr.rolls.length;
+    } else {
+      const needed = (fr.rolls[0] === 10 || (fr.rolls.length >= 2 && fr.rolls[0] + fr.rolls[1] === 10)) ? 3 : 2;
+      if (fr.rolls.length === needed) {
+        frameScore = fr.rolls.reduce((a, b) => a + b, 0);
+      }
+    }
+
+    const prevTotal = f === 0 ? 0 : frames[f - 1].total;
+    if (frameScore !== null && prevTotal !== null) {
+      fr.total = prevTotal + frameScore;
+    }
+
+    const rollCells = f < 9
+      ? `<span>${rDisplay[0]}</span><span>${rDisplay[1]}</span>`
+      : `<span>${rDisplay[0]}</span><span>${rDisplay[1]}</span><span>${rDisplay[2]}</span>`;
+
+    html += `<td>
+      <div class="rolls">${rollCells}</div>
+      <div class="frame-total">${fr.total !== null ? fr.total : ''}</div>
+    </td>`;
+  }
+  html += '</tr>';
+  sb.innerHTML = html;
+}
+
+function throwBall() {
+  if (phase !== 'AIM' || gameOver) return;
+  const startX = parseFloat(posSlider.value);
+  const angleDeg = parseFloat(aimSlider.value);
+  const spinVal = parseFloat(spinSlider.value);
+  const powerVal = parseFloat(powerSlider.value);
+
+  const speed = 11 + (powerVal / 100) * 11; // 11 to 22 units/frame
+  const rad = (angleDeg * Math.PI) / 180;
+
+  ball.x = startX;
+  ball.y = BALL_RADIUS;
+  ball.z = -30;
+  ball.vx = Math.sin(rad) * speed;
+  ball.vz = Math.cos(rad) * speed;
+  ball.spin = spinVal * 0.0042;
+  ball.active = true;
+
+  phase = 'ROLLING';
+  bowlBtn.disabled = true;
+  statusText.textContent = 'BALL IN MOTION...';
+}
+
+function updatePhysics() {
+  // Animate decorative adjacent lane pinsetters gently
+  const nowSec = performance.now() * 0.001;
+  adjMachines.forEach(am => {
+    const cycle = (nowSec + am.cycleOffset) % 10;
+    am.armY = cycle < 2 ? 14 : 115;
+    am.armZ = cycle < 2 ? 855 + (cycle / 2) * 150 : 855;
+    am.deckY = (cycle >= 2 && cycle < 3.5) ? 28 : 125;
+  });
+
+  if (phase === 'ROLLING') {
+    ball.x += ball.vx;
+    ball.z += ball.vz;
+    ball.rot += ball.vz * 0.05;
+
+    // Gutter check
+    if (Math.abs(ball.x) > LANE_HALF_W - 6) {
+      ball.x = Math.sign(ball.x) * (LANE_HALF_W + 6);
+      ball.vx = 0;
+      ball.spin = 0;
+    } else if (ball.z > 420) {
+      // Hook breaks on dry backend of lane
+      ball.vx -= ball.spin;
+    }
+
+    // Ball-to-Pin collisions
+    pins.forEach(p => {
+      if (p.swept) return;
+      const dx = p.x - ball.x;
+      const dz = p.z - ball.z;
+      const dist = Math.hypot(dx, dz);
+      const minDist = BALL_RADIUS + PIN_RADIUS + 2;
+      if (dist < minDist && dist > 0.001) {
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const impact = Math.hypot(ball.vx, ball.vz) * 0.85;
+        p.vx += nx * impact + (Math.random() - 0.5) * 2.5;
+        p.vz += Math.max(4, nz * impact);
+        p.knocked = true;
+        p.vtiltX = 0.14 + Math.random() * 0.08;
+        p.vtiltZ = nx * 0.18;
+        // Slight ball deflection
+        ball.vx -= nx * 0.8;
+        ball.vz *= 0.96;
+      }
+    });
+
+    // Ball hits back cushion pad
+    if (ball.z >= BACK_PAD_Z - BALL_RADIUS) {
+      ball.z = BACK_PAD_Z - BALL_RADIUS;
+      ball.vz = 0;
+      ball.vx = 0;
+      ball.active = false;
+      phase = 'SETTLING';
+      phaseTimer = 45;
+    }
+  }
+
+  // Update pin physics during ROLLING & SETTLING
+  if (phase === 'ROLLING' || phase === 'SETTLING') {
+    for (let i = 0; i < pins.length; i++) {
+      const p = pins[i];
+      if (p.swept) continue;
+      p.x += p.vx;
+      p.z += p.vz;
+      p.vx *= 0.93;
+      p.vz *= 0.93;
+
+      if (p.knocked) {
+        p.tiltX = Math.min(Math.PI / 2, p.tiltX + p.vtiltX);
+        p.tiltZ += p.vtiltZ;
+        p.vtiltZ *= 0.92;
+      }
+
+      // Pin-to-Pin collisions
+      for (let j = i + 1; j < pins.length; j++) {
+        const q = pins[j];
+        if (q.swept) continue;
+        const dx = q.x - p.x;
+        const dz = q.z - p.z;
+        const dist = Math.hypot(dx, dz);
+        const minD = PIN_RADIUS * 2.1;
+        if (dist < minD && dist > 0.001 && (p.knocked || q.knocked)) {
+          const nx = dx / dist;
+          const nz = dz / dist;
+          const push = 3.8;
+          q.vx += nx * push;
+          q.vz += Math.max(1.5, nz * push);
+          p.vx -= nx * push * 0.5;
+          p.vz -= nz * push * 0.5;
+          q.knocked = true;
+          p.knocked = true;
+          q.vtiltX = 0.13;
+          q.vtiltZ = nx * 0.15;
+          p.vtiltX = 0.13;
+        }
+      }
+
+      // Cushioned back pad & side kickback walls keep pins contained in the pit!
+      if (p.z > BACK_PAD_Z - PIN_RADIUS) {
+        p.z = BACK_PAD_Z - PIN_RADIUS;
+        p.vz = -Math.abs(p.vz) * 0.25; // Absorbs impact energy, drops into pit
+        p.vx *= 0.5;
+      }
+      if (p.z < HEADPIN_Z - 35) {
+        p.z = HEADPIN_Z - 35;
+        p.vz = Math.abs(p.vz) * 0.2;
+      }
+      if (Math.abs(p.x) > LANE_HALF_W + 4) {
+        p.x = Math.sign(p.x) * (LANE_HALF_W + 4);
+        p.vx = -p.vx * 0.3;
+      }
+    }
+  }
+
+  if (phase === 'SETTLING') {
+    phaseTimer--;
+    if (phaseTimer <= 0) {
+      recordRollAndStartMachine();
+    }
+  }
+
+  if (phase === 'MACHINE_SEQ') {
+    updateMachineSequence();
+  }
+}
+
+function recordRollAndStartMachine() {
+  // Count newly knocked pins
+  const totalKnocked = pins.filter(p => p.knocked).length;
+  const prevKnockedInRack = (rollInFrame === 0)
+    ? 0
+    : (currentFrame === 9 && frames[9].rolls[rollInFrame - 1] === 10)
+      ? 0
+      : (currentFrame === 9 && rollInFrame === 2 && frames[9].rolls[0] + frames[9].rolls[1] === 10)
+        ? 0
+        : frames[currentFrame].rolls[rollInFrame - 1];
+
+  const pinsThisRoll = Math.max(0, totalKnocked - prevKnockedInRack);
+  frames[currentFrame].rolls.push(pinsThisRoll);
+  renderScoreboard();
+
+  // Determine whether frame ends or a full fresh rack is needed
+  let needFullRack = false;
+  let frameDone = false;
+
+  if (currentFrame < 9) {
+    if (rollInFrame === 0 && pinsThisRoll === 10) {
+      // Strike!
+      frameDone = true;
+      needFullRack = true;
+    } else if (rollInFrame === 1) {
+      frameDone = true;
+      needFullRack = true;
+    } else {
+      // First ball wasn't a strike -> clear deadwood and keep remaining pins
+      frameDone = false;
+      needFullRack = false;
+    }
+  } else {
+    // 10th Frame rules
+    const r = frames[9].rolls;
+    if (r.length === 1) {
+      needFullRack = (r[0] === 10);
+      frameDone = false;
+    } else if (r.length === 2) {
+      if (r[0] === 10 || r[0] + r[1] === 10) {
+        needFullRack = true;
+        frameDone = false;
+      } else {
+        frameDone = true;
+        needFullRack = true;
+      }
+    } else {
+      frameDone = true;
+      needFullRack = true;
+    }
+  }
+
+  if (frameDone) {
+    if (currentFrame === 9) {
+      gameOver = true;
+    } else {
+      currentFrame++;
+      rollInFrame = 0;
+    }
+  } else {
+    rollInFrame++;
+  }
+
+  // Start Pinsetter Machine Animation Sequence
+  phase = 'MACHINE_SEQ';
+  machine.newRackMode = needFullRack;
+  machine.step = 1;
+  machine.timer = 0;
+  statusText.textContent = needFullRack
+    ? 'STRIKE / RACK COMPLETE — RESETTING FULL RACK...'
+    : 'PINSETTER ACTIVE — LIFTING STANDING PINS & SWEEPING DEADWOOD...';
+}
+
+function updateMachineSequence() {
+  const standingPins = pins.filter(p => !p.knocked);
+  const hasStanding = standingPins.length > 0 && !machine.newRackMode;
+
+  // Step 1: Sweeper arm drops down in front of pin deck
+  if (machine.step === 1) {
+    machine.armY = Math.max(14, machine.armY - 4.5);
+    if (machine.armY <= 14) {
+      machine.step = hasStanding ? 2 : 4;
+    }
+  }
+  // Step 2: Pin deck lowers to grab remaining standing pins
+  else if (machine.step === 2) {
+    machine.deckY = Math.max(30, machine.deckY - 4.5);
+    if (machine.deckY <= 30) {
+      machine.grabbing = true;
+      standingPins.forEach(p => { p.grabbed = true; });
+      machine.step = 3;
+    }
+  }
+  // Step 3: Pin deck lifts standing pins safely above sweeper
+  else if (machine.step === 3) {
+    machine.deckY = Math.min(115, machine.deckY + 4.5);
+    standingPins.forEach(p => { p.y = machine.deckY - 30; });
+    if (machine.deckY >= 115) {
+      machine.step = 4;
+    }
+  }
+  // Step 4: Sweeper arm sweeps deadwood to back pit & returns forward
+  else if (machine.step === 4) {
+    if (machine.timer < 32) {
+      machine.armZ += 5.2;
+      pins.forEach(p => {
+        if (!p.grabbed && !p.swept) {
+          if (p.z < machine.armZ + 12) {
+            p.z = machine.armZ + 12;
+          }
+          if (p.z >= BACK_PAD_Z - 4) {
+            p.swept = true; // Dropped into rear pit conveyor
+          }
+        }
+      });
+    } else {
+      machine.armZ -= 5.2;
+      if (machine.armZ <= 855) {
+        machine.armZ = 855;
+        machine.timer = 0;
+        if (machine.newRackMode) {
+          createFreshPins();
+          pins.forEach(p => { p.y = 85; p.grabbed = true; });
+          machine.deckY = 115;
+          machine.grabbing = true;
+        }
+        machine.step = 5;
+        return;
+      }
+    }
+    machine.timer++;
+  }
+  // Step 5: Pin deck lowers standing (or fresh) pins onto the deck and releases
+  else if (machine.step === 5) {
+    machine.deckY = Math.max(30, machine.deckY - 4.5);
+    pins.forEach(p => {
+      if (p.grabbed) p.y = Math.max(0, machine.deckY - 30);
+    });
+    if (machine.deckY <= 30) {
+      machine.grabbing = false;
+      pins.forEach(p => {
+        if (p.grabbed) {
+          p.y = 0;
+          p.grabbed = false;
+        }
+      });
+      machine.step = 6;
+    }
+  }
+  // Step 6: Both pin deck and sweeper arm retract up
+  else if (machine.step === 6) {
+    machine.deckY = Math.min(125, machine.deckY + 4.5);
+    machine.armY = Math.min(115, machine.armY + 4.5);
+    if (machine.deckY >= 125 && machine.armY >= 115) {
+      machine.step = 0;
+      ball.x = parseFloat(posSlider.value);
+      ball.y = BALL_RADIUS;
+      ball.z = -40;
+      if (gameOver) {
+        phase = 'GAME_OVER';
+        bowlBtn.disabled = true;
+      } else {
+        phase = 'AIM';
+        bowlBtn.disabled = false;
+      }
+      updateStatus();
+    }
+  }
+}
+
+// 3D Perspective Projection
+const CAM = { x: 0, y: 125, z: -260, fov: 560 };
+
+function project(x, y, z) {
+  const dz = z - CAM.z;
+  if (dz <= 10) return null;
+  const scale = CAM.fov / dz;
+  const sx = W * 0.5 + (x - CAM.x) * scale;
+  const sy = H * 0.62 - (y - CAM.y) * scale;
+  return { x: sx, y: sy, scale };
+}
+
+function drawQuad(p1, p2, p3, p4, fill, stroke = null, lineWidth = 1) {
+  if (!p1 || !p2 || !p3 || !p4) return;
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p3.x, p3.y);
+  ctx.lineTo(p4.x, p4.y);
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
+
+function renderAlley() {
+  // Background dark neon gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#060314');
+  bg.addColorStop(0.55, '#12082e');
+  bg.addColorStop(1, '#09061a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Ceiling neon light strips across the entire bowling alley
+  for (let z = 100; z <= 1000; z += 180) {
+    const l1 = project(-520, 290, z);
+    const l2 = project(520, 290, z);
+    if (l1 && l2) {
+      ctx.strokeStyle = z % 360 === 100 ? 'rgba(0, 243, 255, 0.45)' : 'rgba(255, 42, 133, 0.45)';
+      ctx.lineWidth = Math.max(2, 6 * l1.scale);
+      ctx.beginPath();
+      ctx.moveTo(l1.x, l1.y);
+      ctx.lineTo(l2.x, l2.y);
+      ctx.stroke();
+    }
+  }
+
+  // Approach floor & seating deck
+  drawQuad(
+    project(-550, 0, -220),
+    project(550, 0, -220),
+    project(550, 0, 0),
+    project(-550, 0, 0),
+    '#14102b', '#271e52'
+  );
+
+  // Draw all lanes (adjacent + active lane 0)
+  const allLanesX = [-185, 0, 185, 370];
+  allLanesX.forEach(lx => {
+    const isMain = lx === 0;
+    // Gutters
+    drawQuad(
+      project(lx - LANE_HALF_W - 14, -4, 0),
+      project(lx + LANE_HALF_W + 14, -4, 0),
+      project(lx + LANE_HALF_W + 14, -4, LANE_LEN),
+      project(lx - LANE_HALF_W - 14, -4, LANE_LEN),
+      '#080614'
+    );
+
+    // Lane wood surface with neon reflection
+    const pFL = project(lx - LANE_HALF_W, 0, 0);
+    const pFR = project(lx + LANE_HALF_W, 0, 0);
+    const pBR = project(lx + LANE_HALF_W, 0, LANE_LEN);
+    const pBL = project(lx - LANE_HALF_W, 0, LANE_LEN);
+
+    const laneGrad = ctx.createLinearGradient(0, pBR.y, 0, pFL.y);
+    laneGrad.addColorStop(0, isMain ? '#2a1859' : '#1b103b');
+    laneGrad.addColorStop(0.6, isMain ? '#3b1d75' : '#24134a');
+    laneGrad.addColorStop(1, isMain ? '#1f1447' : '#150d33');
+    drawQuad(pFL, pFR, pBR, pBL, laneGrad);
+
+    // Neon gutter rails
+    const railColor = isMain ? '#00f3ff' : '#9d4edd';
+    ctx.strokeStyle = railColor;
+    ctx.lineWidth = isMain ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pFL.x, pFL.y); ctx.lineTo(pBL.x, pBL.y);
+    ctx.moveTo(pFR.x, pFR.y); ctx.lineTo(pBR.x, pBR.y);
+    ctx.stroke();
+
+    // Foul line
+    ctx.strokeStyle = '#ff2a85';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(pFL.x, pFL.y); ctx.lineTo(pFR.x, pFR.y);
+    ctx.stroke();
+
+    // Targeting arrows on lane
+    for (let a = -3; a <= 3; a++) {
+      const ax = lx + a * 12;
+      const az = 230 - Math.abs(a) * 14;
+      const tip = project(ax, 0.5, az + 16);
+      const left = project(ax - 3.5, 0.5, az);
+      const right = project(ax + 3.5, 0.5, az);
+      if (tip && left && right) {
+        ctx.fillStyle = a === 0 ? '#ff2a85' : '#00f3ff';
+        ctx.beginPath();
+        ctx.moveTo(tip.x, tip.y);
+        ctx.lineTo(left.x, left.y);
+        ctx.lineTo(right.x, right.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Cushioned Back Pad (prevents pins from scattering everywhere)
+    drawQuad(
+      project(lx - LANE_HALF_W - 6, 0, BACK_PAD_Z),
+      project(lx + LANE_HALF_W + 6, 0, BACK_PAD_Z),
+      project(lx + LANE_HALF_W + 6, 78, BACK_PAD_Z),
+      project(lx - LANE_HALF_W - 6, 78, BACK_PAD_Z),
+      '#1a1433', '#ff2a85', 2
+    );
+
+    // Pinsetter Machine Hood & Overhead Score Monitor per lane
+    drawQuad(
+      project(lx - LANE_HALF_W - 10, 82, 835),
+      project(lx + LANE_HALF_W + 10, 82, 835),
+      project(lx + LANE_HALF_W + 10, 155, 835),
+      project(lx - LANE_HALF_W - 10, 155, 835),
+      '#120b29', '#00f3ff', 2
+    );
+    // Overhead mini monitor
+    const monTL = project(lx - 32, 195, 820);
+    const monTR = project(lx + 32, 195, 820);
+    const monBR = project(lx + 32, 162, 820);
+    const monBL = project(lx - 32, 162, 820);
+    drawQuad(monTL, monTR, monBR, monBL, '#071926', '#00f3ff', 1.5);
+  });
+
+  // Glowing Ball Return Hood between Lane -1 and Lane 0
+  drawQuad(
+    project(-104, 0, -50),
+    project(-80, 0, -50),
+    project(-80, 26, 40),
+    project(-104, 26, 40),
+    '#1c113a', '#ff2a85', 1.5
+  );
+
+  // Decorative adjacent lane pins & machines
+  adjMachines.forEach(am => {
+    am.pins.forEach(ap => drawSinglePin(ap.x, 0, ap.z, 0, 0));
+    drawMachineMechanism(am.laneX, am.armY, am.armZ, am.deckY, false);
+  });
+
+  // Aiming guide line on active lane
+  if (phase === 'AIM' && !gameOver) {
+    const startX = parseFloat(posSlider.value);
+    const rad = (parseFloat(aimSlider.value) * Math.PI) / 180;
+    const endX = startX + Math.sin(rad) * 520;
+    const pStart = project(startX, 1, -15);
+    const pEnd = project(endX, 1, 500);
+    if (pStart && pEnd) {
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.75)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pStart.x, pStart.y);
+      ctx.lineTo(pEnd.x, pEnd.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Sort active pins back-to-front for proper 3D occlusion
+  const sortedPins = [...pins].filter(p => !p.swept).sort((a, b) => b.z - a.z);
+  sortedPins.forEach(p => {
+    drawSinglePin(p.x, p.y, p.z, p.tiltX, p.tiltZ);
+  });
+
+  // Active Lane Pinsetter Machine Arm & Pin-Grabbing Deck
+  drawMachineMechanism(0, machine.armY, machine.armZ, machine.deckY, machine.grabbing);
+
+  // Render Bowling Ball
+  if (!gameOver && (phase === 'AIM' || phase === 'ROLLING' || phase === 'SETTLING')) {
+    const bp = project(ball.x, ball.y, ball.z);
+    if (bp) {
+      const r = BALL_RADIUS * bp.scale;
+      const grad = ctx.createRadialGradient(bp.x - r * 0.3, bp.y - r * 0.3, r * 0.1, bp.x, bp.y, r);
+      grad.addColorStop(0, '#ff85c0');
+      grad.addColorStop(0.55, '#ff2a85');
+      grad.addColorStop(1, '#4a0728');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawSinglePin(x, y, z, tiltX, tiltZ) {
+  const base = project(x, y, z);
+  if (!base) return;
+  const h = 36 * base.scale;
+  const w = 7.5 * base.scale;
+
+  ctx.save();
+  ctx.translate(base.x, base.y);
+  const angle = Math.sin(tiltZ) * 1.1 + Math.sin(tiltX) * 0.65;
+  ctx.rotate(angle);
+
+  // Pin body
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.ellipse(0, -h * 0.38, w, h * 0.38, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pin head
+  ctx.beginPath();
+  ctx.arc(0, -h * 0.84, w * 0.56, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Neon red/pink neck stripe
+  ctx.fillStyle = '#ff2a85';
+  ctx.fillRect(-w * 0.48, -h * 0.68, w * 0.96, h * 0.09);
+
+  ctx.restore();
+}
+
+function drawMachineMechanism(lx, armY, armZ, deckY, grabbing) {
+  // Pin-grabbing rack deck (triangle frame with pin grippers)
+  const dFL = project(lx - 44, deckY, HEADPIN_Z - 8);
+  const dFR = project(lx + 44, deckY, HEADPIN_Z - 8);
+  const dBR = project(lx + 62, deckY, HEADPIN_Z + 98);
+  const dBL = project(lx - 62, deckY, HEADPIN_Z + 98);
+  drawQuad(
+    dFL, dFR, dBR, dBL,
+    grabbing ? 'rgba(0, 243, 255, 0.35)' : 'rgba(138, 43, 226, 0.25)',
+    grabbing ? '#00f3ff' : '#9d4edd',
+    2
+  );
+
+  // Sweeper Arm bar across lane
+  const aL1 = project(lx - LANE_HALF_W - 2, armY, armZ);
+  const aR1 = project(lx + LANE_HALF_W + 2, armY, armZ);
+  const aR2 = project(lx + LANE_HALF_W + 2, armY + 14, armZ);
+  const aL2 = project(lx - LANE_HALF_W - 2, armY + 14, armZ);
+  drawQuad(aL1, aR1, aR2, aL2, '#1e1b4b', '#ff2a85', 2);
+}
+
+function loop() {
+  updatePhysics();
+  renderAlley();
+  requestAnimationFrame(loop);
+}
+
+resetMatch();
+loop();
+</script>
+</body>
+</html>

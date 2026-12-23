@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volley Random — Minimized Window | What The Dog Doin?</title>
+<style>
+:root{--bg:#001000;--accent:#70ff46;--line:#285b25;--muted:#b9cbb6}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:radial-gradient(ellipse at top,#07330b 0%,var(--bg) 68%);color:#f4fff1;font-family:Arial,Helvetica,sans-serif}
+.page{height:100%;display:flex;flex-direction:column;padding:18px 28px 24px;gap:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:32px}
+.back{color:var(--accent);font-weight:700;text-decoration:none;font-size:20px}
+.back:hover{text-decoration:underline}
+.hint{color:var(--muted);font-size:14px;text-align:right}
+.window{flex:1;min-height:0;border:1px solid #07520b;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 24px #07520b55;display:flex;flex-direction:column}
+.titlebar{height:50px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;background:#172018;border-bottom:1px solid var(--line);font-weight:700}
+.light{width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+iframe{width:100%;height:100%;min-height:0;flex:1;border:0;display:block;background:#000}
+.window:fullscreen{width:100vw;height:100vh;border:0;border-radius:0}
+@media(max-width:650px){.page{padding:12px;gap:10px}.top{align-items:flex-start}.back{font-size:17px}.hint{font-size:12px}.titlebar{height:44px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <a class="back" href="index.html">← Back to What The Dog Doin?</a>
+    <div class="hint">Click inside the game to play · Press E for fullscreen</div>
+  </div>
+  <main class="window" id="gameWindow">
+    <div class="titlebar"><span class="light"></span><span>🏐 Volley Random — GAME WINDOW</span></div>
+    <iframe src="volley-random-game.html" title="Volley Random" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+  </main>
+</div>
+<script>
+const gameWindow=document.getElementById("gameWindow");
+function toggleFullscreen(){
+  if(document.fullscreenElement) document.exitFullscreen?.();
+  else gameWindow.requestFullscreen?.().catch(()=>{});
+}
+window.addEventListener("keydown",e=>{
+  if(e.key.toLowerCase()==="e"&&!e.repeat&&!["INPUT","TEXTAREA"].includes(e.target?.tagName)){
+    e.preventDefault();toggleFullscreen();
+  }
+});
+</script>
+</body>
+</html>
